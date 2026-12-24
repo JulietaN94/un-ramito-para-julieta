@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#321b3d">
+<title>Un ramito para Julieta 💐</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#24152f;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:14px}
+.wrap{width:min(100%,820px);text-align:center}.top{margin-bottom:10px}.top h1{font-size:clamp(22px,5vw,34px);margin:0;color:#ffd5e5}.top p{margin:5px 0;color:#e9d7ef;font-size:14px}
+.gamebox{position:relative;border:5px solid #f5c8dc;border-radius:14px;overflow:hidden;background:#9bcae4;box-shadow:0 12px 40px #100a19}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.hud{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;background:#43284e;font-weight:700;font-size:14px}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px auto 0;max-width:500px}
+.cluster{display:flex;gap:10px}.ctrl{width:66px;height:58px;border:2px solid #f5c8dc;border-radius:13px;background:#68436f;color:white;font-size:25px;font-weight:800;box-shadow:0 4px 0 #321b3d;touch-action:none;user-select:none}
+.ctrl:active{transform:translateY(3px);box-shadow:0 1px 0 #321b3d}.hint{font-size:12px;color:#e6d8eb;margin:10px 0 0}.legend{font-size:12px;color:#f8d9e7;margin-top:5px}
+.overlay{position:absolute;inset:0;background:#21142df2;display:none;align-items:flex-start;justify-content:center;padding:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.panel{width:min(100%,470px);max-height:none;margin:auto;background:#fff0f5;color:#492b48;border:4px solid #f1b5cf;border-radius:16px;padding:18px;box-shadow:0 8px 0 #9d6488;flex-shrink:0}
+.panel h2{margin:0 0 8px;color:#8d3c69}.panel p{line-height:1.5;margin:8px 0}.bouquet{font-size:38px;letter-spacing:3px;margin:8px}
+.envelope{font-size:76px;cursor:pointer;display:inline-block;filter:drop-shadow(2px 4px 0 #d18aa9);animation:bob 1.5s infinite ease-in-out;border:0;background:none}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.openletter{display:none;text-align:left;background:#fffaf0;border:2px dashed #d6a3b9;border-radius:10px;padding:16px;margin-top:12px;line-height:1.75;font-family:Georgia,serif;font-size:17px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.small{font-size:12px;color:#805d79}.restart{border:0;border-radius:10px;background:#8d3c69;color:white;padding:10px 16px;font-weight:700;margin-top:12px}
+@media(max-width:420px){.ctrl{width:60px;height:54px}.hud{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>Un ramito para Julieta 💐</h1><p>Dilan tiene una misión: juntar flores y llegar hasta vos.</p></div>
+ <div class="gamebox">
+  <div class="hud"><span>🌼 Flores: <b id="count">0</b>/5</span><span>❤️ Para Julieta</span></div>
+  <canvas id="game" width="720" height="400" aria-label="Juego de plataformas"></canvas>
+  <div class="overlay" id="finish">
+   <div class="panel">
+    <h2>¡Llegaste, Dilan! ❤️</h2>
+    <p>Después de todo el camino, preparaste un ramito para Julieta.</p>
+    <div class="bouquet">🌷🌼🌸💐🌻</div>
+    <p><b>Julieta:</b> «Y yo tengo algo para vos…»</p>
+    <p class="small">Tocá el sobre para abrir tu carta. Si no entra completa en la pantalla, deslizá hacia abajo para seguir leyendo.</p>
+    <button class="envelope" id="envelope" aria-label="Abrir carta">💌</button>
+    <div class="openletter" id="letter">
+     Sos único para mí, mi compañero, mi par. Junto a vos todo es más divertido y mejor. Gracias por hacerme tan feliz y por tus ricos mates. Sos muy tierno y dulce, mi goldito papudito hermoso. ❤️
+     <p style="text-align:right;margin-bottom:0">Con todo mi amor,<br><b>Julieta</b> 💗</p>
+    </div>
+    <button class="restart" id="restart">Volver a jugar</button>
+   </div>
+  </div>
+ </div>
+ <div class="controls">
+  <div class="cluster"><button class="ctrl" id="left" aria-label="Izquierda">◀</button><button class="ctrl" id="right" aria-label="Derecha">▶</button></div>
+  <button class="ctrl" id="jump" aria-label="Saltar">⬆</button>
+ </div>
+ <p class="hint">En el celular usá los botones. En computadora: ← → para moverte y espacio para saltar. ¡Juntá las 5 flores!</p><p class="legend">🌳 Saltá los tronquitos del camino y seguí juntando flores.</p>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const countEl=document.getElementById('count'),finish=document.getElementById('finish');
+const W=720,H=400, ground=342;
+let keys={},flowers=[],x=55,y=280,vx=0,vy=0,onGround=false,got=0,done=false,camera=0;
+const platforms=[{x:0,y:ground,w:720,h:58},{x:170,y:285,w:100,h:14},{x:330,y:240,w:110,h:14},{x:505,y:290,w:95,h:14}];
+const hazards=[{x:285,y:326,w:35,h:16},{x:465,y:326,w:40,h:16},{x:615,y:326,w:34,h:16}];
+const flowerXs=[125,220,375,545,660];
+function reset(){x=55;y=280;vx=vy=0;got=0;done=false;flowers=flowerXs.map((a,i)=>({x:a,y:[310,250,205,255,310][i],taken:false}));countEl.textContent='0';finish.style.display='none';document.getElementById('letter').style.display='none';}
+reset();
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawBackground(){
+ rect(0,0,W,H,'#9bcae4');
+ // sunset and clouds
+ rect(555,45,62,62,'#ffe5a0');rect(570,30,32,92,'#ffe5a0');
+ for(let i=0;i<5;i++){let cx=(i*175+35-camera*.15)%820;rect(cx,75,55,12,'#e9f4f7');rect(cx+12,63,34,12,'#e9f4f7');}
+ // distant hills
+ rect(0,260,W,82,'#8bbd91');rect(0,286,W,56,'#6eaa78');
+ // ground
+ rect(0,ground,W,58,'#684a43');rect(0,ground,W,8,'#4e9b62');
+ for(let bx=35;bx<710;bx+=112){rect(bx,ground-13,24,13,'#4d925d');rect(bx+7,ground-20,20,20,'#5ba66b');rect(bx+13,ground-24,8,8,'#f2b5cf');rect(bx+16,ground-21,3,3,'#ffe5a0');}
+ for(let i=0;i<30;i++)rect(i*27,ground+22,12,5,'#79594e');
+}
+function drawDilan(px,py){
+ // cute pixel character with curls and glasses
+ rect(px+7,py+25,20,24,'#f0c6a8');rect(px+4,py+46,11,17,'#526b9b');rect(px+19,py+46,11,17,'#526b9b');
+ rect(px+2,py+60,14,5,'#33263c');rect(px+18,py+60,14,5,'#33263c');
+ rect(px+6,py+9,23,22,'#f0c6a8');rect(px+3,py+7,9,9,'#49302b');rect(px+10,py+2,9,10,'#49302b');rect(px+19,py+4,10,10,'#49302b');rect(px+25,py+10,8,8,'#49302b');
+ rect(px+8,py+16,8,6,'#fff');rect(px+20,py+16,8,6,'#fff');rect(px+10,py+17,4,4,'#29243a');rect(px+22,py+17,4,4,'#29243a');
+ rect(px+7,py+15,10,8,'#302a3d');rect(px+19,py+15,10,8,'#302a3d');rect(px+17,py+18,2,2,'#302a3d');
+ rect(px+16,py+27,7,2,'#a44e56');rect(px+2,py+33,8,12,'#f0c6a8');rect(px+27,py+33,8,12,'#f0c6a8');
+}
+function drawJulieta(px,py){
+ // very long burgundy hair
+ rect(px+4,py+7,28,25,'#7b244f');rect(px+1,py+20,8,70,'#7b244f');rect(px+28,py+20,8,70,'#7b244f');rect(px+4,py+27,5,55,'#9c315d');
+ rect(px+8,py+11,21,22,'#c98f70');rect(px+6,py+7,24,10,'#7b244f');
+ rect(px+11,py+17,3,3,'#33233a');rect(px+23,py+17,3,3,'#33233a');rect(px+17,py+24,7,2,'#a64c68');
+ rect(px+9,py+33,20,29,'#d65d91');rect(px+8,py+61,10,8,'#e6a2bd');rect(px+21,py+61,10,8,'#e6a2bd');
+ rect(px+11,py+69,7,18,'#7b244f');rect(px+22,py+69,7,18,'#7b244f');
+}
+function draw(){
+ drawBackground();
+ // platforms
+ platforms.slice(1).forEach(p=>{rect(p.x,p.y,p.w,p.h,'#a66c57');rect(p.x,p.y,p.w,5,'#65a66e')});
+ hazards.forEach(h=>{rect(h.x+2,h.y+3,h.w-4,10,'#87513e');rect(h.x,h.y+1,h.w,9,'#b97854');rect(h.x+3,h.y+2,5,6,'#e0a078');rect(h.x+h.w-9,h.y+2,5,6,'#e0a078');rect(h.x+12,h.y+4,9,2,'#87513e');});
+ flowers.forEach(f=>{if(!f.taken){rect(f.x+7,f.y+9,3,12,'#39834d');rect(f.x+2,f.y+5,5,5,'#f4a3c5');rect(f.x+10,f.y+3,5,5,'#f4d66e');rect(f.x+6,f.y,5,5,'#b99be7');rect(f.x+6,f.y+5,5,5,'#ffecb2')}});
+ drawDilan(x,y);
+ // little goal marker
+ rect(684,ground-52,5,52,'#fff0c5');rect(675,ground-52,24,14,'#d85d91');rect(675,ground-38,24,5,'#fff0c5');
+}
+function collide(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function update(){
+ if(done)return;
+ vx=0;if(keys.left)vx=-3.1;if(keys.right)vx=3.1;x+=vx;
+ x=Math.max(0,Math.min(686,x));
+ vy+=.48;y+=vy;onGround=false;
+ let player={x:x+4,y:y+2,w:28,h:62};
+ platforms.forEach(p=>{if(collide(player,p)&&vy>=0&&player.y+player.h-vy<=p.y+5){y=p.y-62;vy=0;onGround=true;player.y=y+2;}});
+ hazards.forEach(h=>{if(collide(player,h)){x=55;y=280;vy=0;}});
+ flowers.forEach(f=>{if(!f.taken&&Math.abs((x+18)-f.x)<23&&Math.abs((y+30)-f.y)<35){f.taken=true;got++;countEl.textContent=got;}});
+ if(x>665&&got===5){done=true;finish.style.display='flex';}
+ if(y>H){x=55;y=280;vy=0;}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+function hold(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false));}
+hold('left','left');hold('right','right');
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround&&!done){vy=-10.5;onGround=false;}});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if((e.key===' '||e.key==='ArrowUp')&&onGround&&!done){vy=-10.5;onGround=false;}});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;});
+document.getElementById('envelope').addEventListener('click',()=>{document.getElementById('letter').style.display='block';document.getElementById('envelope').style.display='none';});
+document.getElementById('restart').addEventListener('click',reset);
+</script>
+</body></html>
